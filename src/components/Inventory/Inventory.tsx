@@ -18,7 +18,7 @@ export function Inventory() {
           p.sku.toLowerCase().includes(search.toLowerCase());
         const matchesCategory = categoryFilter === 'All' || p.category === categoryFilter;
         // BUG: Low stock comparison inverted — shows items with stock ABOVE threshold
-        const matchesLow = !showLowOnly || p.stock >= p.lowStockThreshold;
+        const matchesLow = !showLowOnly || p.stock <= p.lowStockThreshold;
         return matchesSearch && matchesCategory && matchesLow;
       })
       .sort((a, b) => a.stock - b.stock);

@@ -31,7 +31,7 @@ export function Dashboard() {
   // BUG: Low stock comparison uses >= instead of <=
   // Items AT or BELOW threshold should be highlighted, but this shows items ABOVE threshold
   const lowStockItems = useMemo(() =>
-    products.filter(p => p.stock >= p.lowStockThreshold && p.isActive),
+    products.filter(p => p.stock <= p.lowStockThreshold && p.isActive),
     [products]
   );
 

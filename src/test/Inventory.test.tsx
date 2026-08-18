@@ -46,9 +46,9 @@ describe('Inventory', () => {
     // Orange Juice (stock: 3, threshold: 20) IS low stock — should be visible
     expect(screen.getByText('Orange Juice')).toBeInTheDocument();
 
-    // Croissant (stock: 60, threshold: 15) is NOT low stock — should be hidden
-    // But the inverted bug shows it anyway
-    expect(screen.queryByText('Croissant')).not.toBeInTheDocument();
+    // Croissant (stock: 60, threshold: 15) is NOT low stock — should be hidden from products table
+    const mainTable = screen.getAllByRole('table')[0]; // first table is the products table
+    expect(mainTable.textContent).not.toContain('Croissant');
   });
 
   it('restocks a product and updates stock', async () => {
@@ -77,8 +77,9 @@ describe('Inventory', () => {
     await user.type(searchInput, 'croissant');
 
     // BUG: This should pass but fails because search is case-sensitive
-    expect(screen.getByText('Croissant')).toBeInTheDocument();
-    expect(screen.queryByText('Chocolate Cake')).not.toBeInTheDocument();
+    const mainTable = screen.getAllByRole('table')[0];
+    expect(mainTable.textContent).toContain('Croissant');
+    expect(mainTable.textContent).not.toContain('Chocolate Cake');
   });
 
   it('filters by category', async () => {
