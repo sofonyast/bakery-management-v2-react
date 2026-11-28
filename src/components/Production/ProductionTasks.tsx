@@ -1,6 +1,7 @@
 import { useState, useMemo } from 'react';
 import { useApp } from '../../context/AppContext';
 import type { ProductionStatus } from '../../types';
+import { users } from '../../data/mockData';
 
 export function ProductionTasks() {
   const { state, updateTaskStatus } = useApp();
@@ -114,7 +115,7 @@ export function ProductionTasks() {
                         <span className="text-gray-400">Assigned:</span>{' '}
                         <span className="font-medium">
                           {task.assignedTo
-                            ? state.users?.find?.(u => u.id === task.assignedTo)?.name ?? 'Unknown'
+                            ? users.find(u => u.id === task.assignedTo)?.name ?? 'Unknown'
                             : 'Unassigned'}
                         </span>
                       </div>
@@ -125,7 +126,7 @@ export function ProductionTasks() {
                       <div>
                         <span className="text-gray-400">Created by:</span>{' '}
                         <span className="font-medium">
-                          {state.users?.find?.(u => u.id === task.createdBy)?.name ?? 'Unknown'}
+                          {users.find(u => u.id === task.createdBy)?.name ?? 'Unknown'}
                         </span>
                       </div>
                     </div>

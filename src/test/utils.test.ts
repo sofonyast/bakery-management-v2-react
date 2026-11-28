@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest';
-import { formatCurrency, formatDate, formatDateTime, generateReceiptNumber, generateSKU } from '../utils/formatting';
+import { formatCurrency, formatDate, generateReceiptNumber, generateSKU } from '../utils/formatting';
 import { validateEmail, validatePrice, validateStock, validateRequired } from '../utils/validation';
 import { calculateSubtotal, calculateTotal, calculateChange } from '../utils/calculations';
 
