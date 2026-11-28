@@ -10,12 +10,11 @@ export function useProducts() {
 
   const filteredProducts = useMemo(() => {
     return state.products.filter(product => {
-      // BUG: Case-sensitive search — "sourdough" won't find "Sourdough Bread"
-      // Should use .toLowerCase() on both sides for case-insensitive matching
+      const term = searchTerm.trim().toLowerCase();
       const matchesSearch =
-        searchTerm === '' ||
-        product.name.includes(searchTerm) ||
-        product.sku.includes(searchTerm);
+        term === '' ||
+        product.name.toLowerCase().includes(term) ||
+        product.sku.toLowerCase().includes(term);
 
       const matchesCategory =
         categoryFilter === 'All' || product.category === categoryFilter;

@@ -3,6 +3,35 @@ import { useApp } from '../../context/AppContext';
 import type { ProductionStatus } from '../../types';
 import { users } from '../../data/mockData';
 
+const statusLabel: Record<ProductionStatus, string> = {
+  pending: 'Pending',
+  in_progress: 'In progress',
+  ready: 'Ready',
+};
+
+const statusDot: Record<ProductionStatus, string> = {
+  pending: 'bg-warn',
+  in_progress: 'bg-crust',
+  ready: 'bg-good',
+};
+
+const nextStatus: Record<ProductionStatus, ProductionStatus | null> = {
+  pending: 'in_progress',
+  in_progress: 'ready',
+  ready: null,
+};
+
+const actionLabel: Record<ProductionStatus, string> = {
+  pending: 'Start',
+  in_progress: 'Mark ready',
+  ready: '',
+};
+
+const userName = (id: string) => users.find(u => u.id === id)?.name ?? 'Unknown';
+
+const formatDue = (date: Date) =>
+  new Date(date).toLocaleString('en-US', { weekday: 'short', hour: 'numeric', minute: '2-digit' });
+
 export function ProductionTasks() {
   const { state, updateTaskStatus } = useApp();
   const [statusFilter, setStatusFilter] = useState<ProductionStatus | 'all'>('all');
@@ -20,137 +49,83 @@ export function ProductionTasks() {
     ready: state.productionTasks.filter(t => t.status === 'ready').length,
   }), [state.productionTasks]);
 
-  const getNextStatus = (current: ProductionStatus): ProductionStatus | null => {
-    switch (current) {
-      case 'pending': return 'in_progress';
-      case 'in_progress': return 'ready';
-      case 'ready': return null;
-    }
-  };
-
-  const getStatusLabel = (status: ProductionStatus): string => {
-    switch (status) {
-      case 'pending': return 'Pending';
-      case 'in_progress': return 'In Progress';
-      case 'ready': return 'Ready';
-    }
-  };
-
-  const getStatusColor = (status: ProductionStatus): string => {
-    switch (status) {
-      case 'pending': return 'bg-yellow-100 text-yellow-800';
-      case 'in_progress': return 'bg-blue-100 text-blue-800';
-      case 'ready': return 'bg-green-100 text-green-800';
-    }
-  };
-
-  const getActionLabel = (status: ProductionStatus): string => {
-    switch (status) {
-      case 'pending': return 'Start Task';
-      case 'in_progress': return 'Mark Ready';
-      case 'ready': return '';
-    }
-  };
-
   return (
-    <div className="p-6 space-y-4">
-      <h2 className="text-2xl font-bold text-gray-900">Production Tasks</h2>
+    <div className="space-y-6">
+      <h2 className="text-3xl font-medium tracking-tight text-ink">Production</h2>
 
-      {/* Status Filter Tabs */}
-      <div className="flex gap-2">
-        {(['all', 'pending', 'in_progress', 'ready'] as const).map(status => (
-          <button
-            key={status}
-            onClick={() => setStatusFilter(status)}
-            className={`px-4 py-2 rounded-lg text-sm font-medium ${
-              statusFilter === status
-                ? 'bg-blue-600 text-white'
-                : 'bg-gray-100 text-gray-700 hover:bg-gray-200'
-            }`}
-          >
-            {status === 'all' ? 'All' : getStatusLabel(status)} ({counts[status]})
-          </button>
-        ))}
+      <div className="inline-flex gap-1 rounded-lg bg-raised p-1" role="tablist">
+        {(['all', 'pending', 'in_progress', 'ready'] as const).map(status => {
+          const active = statusFilter === status;
+          return (
+            <button
+              key={status}
+              role="tab"
+              aria-selected={active}
+              onClick={() => setStatusFilter(status)}
+              className={`flex h-8 items-center gap-2 rounded-md px-3 text-sm transition-colors duration-150 ${
+                active ? 'bg-card font-medium text-ink shadow-[0_1px_2px_rgba(0,0,0,0.06)]' : 'text-ink-2 hover:text-ink'
+              }`}
+            >
+              {status === 'all' ? 'All' : statusLabel[status]}
+              <span className="num text-xs text-ink-3">{counts[status]}</span>
+            </button>
+          );
+        })}
       </div>
 
-      {/* Tasks */}
       {tasks.length === 0 ? (
-        <div className="bg-white rounded-lg shadow p-8 text-center">
-          <p className="text-gray-500">No tasks match the selected filter.</p>
-        </div>
+        <div className="card p-12 text-center text-sm text-ink-3">No tasks match the selected filter.</div>
       ) : (
-        <div className="space-y-3">
+        <div className="card divide-y divide-line">
           {tasks.map(task => {
-            const nextStatus = getNextStatus(task.status);
+            const next = nextStatus[task.status];
             const isOverdue = task.status !== 'ready' && new Date(task.dueAt) < new Date();
 
             return (
-              <div
-                key={task.id}
-                className={`bg-white rounded-lg shadow p-4 border-l-4 ${
-                  isOverdue ? 'border-red-500' :
-                  task.status === 'ready' ? 'border-green-500' :
-                  'border-blue-500'
-                }`}
-              >
-                <div className="flex items-start justify-between gap-4">
-                  <div className="flex-1">
-                    <div className="flex items-center gap-3">
-                      <h3 className="text-lg font-semibold text-gray-900">{task.productName}</h3>
-                      <span className={`inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-medium ${getStatusColor(task.status)}`}>
-                        {getStatusLabel(task.status)}
-                      </span>
-                      {isOverdue && (
-                        <span className="inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-medium bg-red-100 text-red-800">
-                          Overdue
-                        </span>
-                      )}
-                    </div>
-                    <div className="mt-2 grid grid-cols-2 sm:grid-cols-4 gap-2 text-sm text-gray-600">
-                      <div>
-                        <span className="text-gray-400">Quantity:</span>{' '}
-                        <span className="font-medium">{task.quantity}</span>
-                      </div>
-                      <div>
-                        <span className="text-gray-400">Assigned:</span>{' '}
-                        <span className="font-medium">
-                          {task.assignedTo
-                            ? users.find(u => u.id === task.assignedTo)?.name ?? 'Unknown'
-                            : 'Unassigned'}
-                        </span>
-                      </div>
-                      <div>
-                        <span className="text-gray-400">Due:</span>{' '}
-                        <span className="font-medium">{new Date(task.dueAt).toLocaleDateString()}</span>
-                      </div>
-                      <div>
-                        <span className="text-gray-400">Created by:</span>{' '}
-                        <span className="font-medium">
-                          {users.find(u => u.id === task.createdBy)?.name ?? 'Unknown'}
-                        </span>
-                      </div>
-                    </div>
-                    {task.notes && (
-                      <p className="mt-2 text-sm text-gray-500 italic">{task.notes}</p>
-                    )}
-                    {task.completedAt && (
-                      <p className="mt-1 text-sm text-green-600">
-                        Completed: {new Date(task.completedAt).toLocaleString()}
-                      </p>
-                    )}
+              <div key={task.id} className="flex flex-wrap items-center gap-x-6 gap-y-3 px-5 py-4">
+                <div className="min-w-56 flex-1">
+                  <div className="flex items-center gap-3">
+                    <h3 className="text-base font-medium text-ink">{task.productName}</h3>
+                    <span className="num text-sm text-ink-3">× {task.quantity}</span>
                   </div>
+                  {task.notes && <p className="mt-1 text-sm text-ink-2">{task.notes}</p>}
+                </div>
 
-                  {nextStatus && (
+                <dl className="grid grid-cols-3 gap-x-6 text-sm">
+                  <div>
+                    <dt className="text-xs text-ink-3">Due</dt>
+                    <dd className={`num ${isOverdue ? 'font-medium text-bad' : 'text-ink'}`}>
+                      {formatDue(task.dueAt)}{isOverdue && ' · overdue'}
+                    </dd>
+                  </div>
+                  <div>
+                    <dt className="text-xs text-ink-3">Assigned</dt>
+                    <dd className="text-ink">{task.assignedTo ? userName(task.assignedTo) : 'Unassigned'}</dd>
+                  </div>
+                  <div>
+                    <dt className="text-xs text-ink-3">Created by</dt>
+                    <dd className="text-ink-2">{userName(task.createdBy)}</dd>
+                  </div>
+                </dl>
+
+                <div className="flex w-40 items-center justify-end gap-4">
+                  <span className="inline-flex items-center gap-1.5 text-xs text-ink-2">
+                    <span className={`size-1.5 rounded-full ${statusDot[task.status]}`} aria-hidden="true" />
+                    {statusLabel[task.status]}
+                  </span>
+                  {next ? (
                     <button
-                      onClick={() => updateTaskStatus(task.id, nextStatus)}
-                      className={`px-4 py-2 rounded-lg text-sm font-medium whitespace-nowrap ${
-                        nextStatus === 'ready'
-                          ? 'bg-green-600 text-white hover:bg-green-700'
-                          : 'bg-blue-600 text-white hover:bg-blue-700'
-                      }`}
+                      onClick={() => updateTaskStatus(task.id, next)}
+                      className={next === 'ready' ? 'btn-primary h-8 px-3' : 'btn-secondary h-8 px-3'}
                     >
-                      {getActionLabel(task.status)}
+                      {actionLabel[task.status]}
                     </button>
+                  ) : (
+                    task.completedAt && (
+                      <span className="num text-xs text-ink-3">
+                        {new Date(task.completedAt).toLocaleTimeString('en-US', { hour: 'numeric', minute: '2-digit' })}
+                      </span>
+                    )
                   )}
                 </div>
               </div>

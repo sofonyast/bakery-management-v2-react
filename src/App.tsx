@@ -31,12 +31,12 @@ function AppContent() {
   };
 
   return (
-    <div className="min-h-screen bg-gray-100 flex flex-col">
+    <div className="flex min-h-screen flex-col bg-page">
       <Navbar />
       <div className="flex flex-1">
         <Sidebar />
-        <main className="flex-1 overflow-y-auto">
-          {renderView()}
+        <main className="min-w-0 flex-1">
+          <div className="mx-auto max-w-[1440px] px-6 py-8 lg:px-8">{renderView()}</div>
         </main>
       </div>
     </div>

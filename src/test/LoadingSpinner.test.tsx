@@ -17,18 +17,18 @@ describe('LoadingSpinner', () => {
   it('renders small size', () => {
     render(<LoadingSpinner size="sm" />);
     const spinner = screen.getByRole('status');
-    expect(spinner.className).toContain('h-4');
+    expect(spinner.className).toContain('size-4');
   });
 
   it('renders medium size', () => {
     render(<LoadingSpinner size="md" />);
     const spinner = screen.getByRole('status');
-    expect(spinner.className).toContain('h-8');
+    expect(spinner.className).toContain('size-6');
   });
 
   it('renders large size', () => {
     render(<LoadingSpinner size="lg" />);
     const spinner = screen.getByRole('status');
-    expect(spinner.className).toContain('h-12');
+    expect(spinner.className).toContain('size-8');
   });
 });

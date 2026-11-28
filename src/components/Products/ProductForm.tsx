@@ -54,26 +54,26 @@ export function ProductForm({ product, onClose }: ProductFormProps) {
   return (
     <form onSubmit={handleSubmit} className="space-y-4">
       <div>
-        <label htmlFor="product-name" className="block text-sm font-medium text-gray-700 mb-1">Name</label>
+        <label htmlFor="product-name" className="mb-1.5 block text-sm text-ink-2">Name</label>
         <input
           id="product-name"
           type="text"
           value={name}
           onChange={e => setName(e.target.value)}
-          className={`w-full border rounded-lg px-3 py-2 text-sm ${errors.name ? 'border-red-500' : 'border-gray-300'}`}
-          placeholder="e.g., Sourdough Bread"
+          className={`field ${errors.name ? 'border-bad' : ''}`}
+          placeholder="Sourdough bread"
         />
-        {errors.name && <p className="text-red-500 text-xs mt-1">{errors.name}</p>}
+        {errors.name && <p className="mt-1 text-xs text-bad">{errors.name}</p>}
       </div>
 
       <div className="grid grid-cols-2 gap-4">
         <div>
-          <label htmlFor="product-category" className="block text-sm font-medium text-gray-700 mb-1">Category</label>
+          <label htmlFor="product-category" className="mb-1.5 block text-sm text-ink-2">Category</label>
           <select
             id="product-category"
             value={category}
             onChange={e => setCategory(e.target.value as ProductCategory)}
-            className="w-full border border-gray-300 rounded-lg px-3 py-2 text-sm"
+            className="field"
           >
             <option value="Bread">Bread</option>
             <option value="Pastry">Pastry</option>
@@ -83,7 +83,7 @@ export function ProductForm({ product, onClose }: ProductFormProps) {
           </select>
         </div>
         <div>
-          <label htmlFor="product-price" className="block text-sm font-medium text-gray-700 mb-1">Price ($)</label>
+          <label htmlFor="product-price" className="mb-1.5 block text-sm text-ink-2">Price ($)</label>
           <input
             id="product-price"
             type="number"
@@ -91,48 +91,48 @@ export function ProductForm({ product, onClose }: ProductFormProps) {
             min="0"
             value={price}
             onChange={e => setPrice(e.target.value)}
-            className={`w-full border rounded-lg px-3 py-2 text-sm ${errors.price ? 'border-red-500' : 'border-gray-300'}`}
+            className={`field num ${errors.price ? 'border-bad' : ''}`}
           />
-          {errors.price && <p className="text-red-500 text-xs mt-1">{errors.price}</p>}
+          {errors.price && <p className="mt-1 text-xs text-bad">{errors.price}</p>}
         </div>
       </div>
 
       <div className="grid grid-cols-2 gap-4">
         <div>
-          <label htmlFor="product-stock" className="block text-sm font-medium text-gray-700 mb-1">Stock</label>
+          <label htmlFor="product-stock" className="mb-1.5 block text-sm text-ink-2">Stock</label>
           <input
             id="product-stock"
             type="number"
             min="0"
             value={stock}
             onChange={e => setStock(e.target.value)}
-            className={`w-full border rounded-lg px-3 py-2 text-sm ${errors.stock ? 'border-red-500' : 'border-gray-300'}`}
+            className={`field num ${errors.stock ? 'border-bad' : ''}`}
           />
-          {errors.stock && <p className="text-red-500 text-xs mt-1">{errors.stock}</p>}
+          {errors.stock && <p className="mt-1 text-xs text-bad">{errors.stock}</p>}
         </div>
         <div>
-          <label htmlFor="product-threshold" className="block text-sm font-medium text-gray-700 mb-1">Low Stock Threshold</label>
+          <label htmlFor="product-threshold" className="mb-1.5 block text-sm text-ink-2">Low stock threshold</label>
           <input
             id="product-threshold"
             type="number"
             min="0"
             value={lowStockThreshold}
             onChange={e => setLowStockThreshold(e.target.value)}
-            className={`w-full border rounded-lg px-3 py-2 text-sm ${errors.lowStockThreshold ? 'border-red-500' : 'border-gray-300'}`}
+            className={`field num ${errors.lowStockThreshold ? 'border-bad' : ''}`}
           />
-          {errors.lowStockThreshold && <p className="text-red-500 text-xs mt-1">{errors.lowStockThreshold}</p>}
+          {errors.lowStockThreshold && <p className="mt-1 text-xs text-bad">{errors.lowStockThreshold}</p>}
         </div>
       </div>
 
       <div>
-        <label htmlFor="product-description" className="block text-sm font-medium text-gray-700 mb-1">Description</label>
+        <label htmlFor="product-description" className="mb-1.5 block text-sm text-ink-2">Description</label>
         <textarea
           id="product-description"
           value={description}
           onChange={e => setDescription(e.target.value)}
           rows={2}
-          className="w-full border border-gray-300 rounded-lg px-3 py-2 text-sm"
-          placeholder="Optional description..."
+          className="field h-auto py-2"
+          placeholder="Optional"
         />
       </div>
 
@@ -141,24 +141,24 @@ export function ProductForm({ product, onClose }: ProductFormProps) {
           type="checkbox"
           checked={isActive}
           onChange={e => setIsActive(e.target.checked)}
-          className="rounded border-gray-300"
+          className="size-4 accent-crust"
         />
-        <span className="text-sm text-gray-700">Active (available for sale)</span>
+        <span className="text-sm text-ink-2">Active (available for sale)</span>
       </label>
 
-      <div className="flex justify-end gap-3 pt-2 border-t">
+      <div className="-mx-5 mt-2 flex justify-end gap-2 border-t border-line px-5 pt-4">
         <button
           type="button"
           onClick={onClose}
-          className="px-4 py-2 text-sm text-gray-700 bg-gray-100 rounded-lg hover:bg-gray-200"
+          className="btn-secondary"
         >
           Cancel
         </button>
         <button
           type="submit"
-          className="px-4 py-2 text-sm text-white bg-blue-600 rounded-lg hover:bg-blue-700"
+          className="btn-primary"
         >
-          {product ? 'Save Changes' : 'Add Product'}
+          {product ? 'Save changes' : 'Add product'}
         </button>
       </div>
     </form>

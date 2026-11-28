@@ -1,10 +1,22 @@
 import { useState, useCallback } from 'react';
 import { useApp } from '../../context/AppContext';
 import { SearchBar } from '../common/SearchBar';
+import { Icon } from '../common/Icon';
 import type { PaymentMethod } from '../../types';
 
+const money = (n: number) => `$${n.toFixed(2)}`;
+
+function Row({ label, value, strong = false }: { label: string; value: string; strong?: boolean }) {
+  return (
+    <div className={`flex justify-between ${strong ? 'text-base font-medium text-ink' : 'text-sm text-ink-2'}`}>
+      <span>{label}</span>
+      <span className="num">{value}</span>
+    </div>
+  );
+}
+
 export function PointOfSale() {
-  const { state, cart, addToCart, updateCartQuantity, removeFromCart, clearCart, completeSale } = useApp();
+  const { state, cart, addToCart, changeCartQuantity, removeFromCart, clearCart, completeSale } = useApp();
   const [search, setSearch] = useState('');
   const [showReceipt, setShowReceipt] = useState(false);
   const [lastSale, setLastSale] = useState<ReturnType<typeof completeSale> | null>(null);
@@ -13,10 +25,10 @@ export function PointOfSale() {
   const [discount, setDiscount] = useState('0');
 
   const activeProducts = state.products.filter(p => p.isActive);
+  const term = search.trim().toLowerCase();
 
   const filteredProducts = activeProducts.filter(p =>
-    // BUG: Case-sensitive search
-    search === '' || p.name.includes(search) || p.sku.includes(search)
+    term === '' || p.name.toLowerCase().includes(term) || p.sku.toLowerCase().includes(term)
   );
 
   const subtotal = cart.reduce((sum, item) => sum + item.product.price * item.quantity, 0);
@@ -25,16 +37,9 @@ export function PointOfSale() {
   const amountPaidNum = parseFloat(amountPaid) || 0;
   const change = amountPaidNum - total;
 
-  // BUG: updateCartQuantity captured stale cart reference in the callback.
-  // When rapidly clicking + multiple times, quantity jumps incorrectly because
-  // the handler references `cart` from the closure rather than the latest state.
   const handleQuantityChange = useCallback((productId: string, delta: number) => {
-    const item = cart.find(i => i.product.id === productId);
-    if (item) {
-      const newQty = item.quantity + delta;
-      updateCartQuantity(productId, newQty);
-    }
-  }, [cart, updateCartQuantity]);
+    changeCartQuantity(productId, delta);
+  }, [changeCartQuantity]);
 
   const handleCheckout = () => {
     if (cart.length === 0) return;
@@ -43,7 +48,9 @@ export function PointOfSale() {
       return;
     }
 
-    const sale = completeSale(paymentMethod, amountPaidNum, discountAmount);
+    // Card and other payments are taken for the exact total.
+    const paid = paymentMethod === 'cash' ? amountPaidNum : total;
+    const sale = completeSale(paymentMethod, paid, discountAmount);
     setLastSale(sale);
     setShowReceipt(true);
     setAmountPaid('');
@@ -52,107 +59,95 @@ export function PointOfSale() {
 
   if (showReceipt && lastSale) {
     return (
-      <div className="p-6 max-w-md mx-auto">
-        <div className="bg-white rounded-lg shadow p-6 space-y-4">
+      <div className="flex flex-col items-center gap-6 py-4">
+        {/* The receipt: a paper slip with a torn edge, set in the till's mono type */}
+        <div className="w-full max-w-sm bg-[#fffdf8] px-8 pt-8 pb-10 font-mono text-[13px] text-ink shadow-[0_8px_24px_rgba(0,0,0,0.08)] [mask:conic-gradient(from_-45deg_at_bottom,#0000,#000_1deg_89deg,#0000_90deg)_50%/12px_100%]">
           <div className="text-center">
-            <span className="text-4xl">🍞</span>
-            <h2 className="text-xl font-bold mt-2">Sweet Crumb Bakery</h2>
-            <p className="text-sm text-gray-500">123 Baker Street, Cakeville</p>
-            <p className="text-sm text-gray-500">Tel: (555) 123-4567</p>
+            <Icon name="loaf" size={24} className="mx-auto text-crust" />
+            <h2 className="mt-2 font-sans text-base font-semibold">Sweet Crumb Bakery</h2>
+            <p className="mt-1 text-ink-3">123 Baker Street, Cakeville</p>
+            <p className="text-ink-3">Tel: (555) 123-4567</p>
           </div>
 
-          <hr />
+          <div className="tape my-5" />
 
-          <div className="text-center">
-            <p className="text-sm text-gray-600">Receipt #{lastSale.receiptNumber}</p>
-            <p className="text-xs text-gray-500">{new Date(lastSale.soldAt).toLocaleString()}</p>
+          <div className="flex justify-between text-ink-2">
+            <span>Receipt #{lastSale.receiptNumber}</span>
+            <span>{new Date(lastSale.soldAt).toLocaleTimeString('en-US', { hour: 'numeric', minute: '2-digit' })}</span>
           </div>
+          <p className="text-ink-3">{new Date(lastSale.soldAt).toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric' })}</p>
 
-          <div className="space-y-2">
+          <div className="mt-4 space-y-1.5">
             {lastSale.items.map((item, i) => (
-              <div key={i} className="flex justify-between text-sm">
+              <div key={i} className="flex justify-between gap-4">
                 <span>{item.productName} × {item.quantity}</span>
-                <span>${item.lineTotal.toFixed(2)}</span>
+                <span className="tabular-nums">{money(item.lineTotal)}</span>
               </div>
             ))}
           </div>
 
-          <hr />
+          <div className="tape my-5" />
 
-          <div className="space-y-1 text-sm">
-            <div className="flex justify-between">
-              <span>Subtotal</span>
-              <span>${lastSale.subtotal.toFixed(2)}</span>
-            </div>
+          <div className="space-y-1.5">
+            <div className="flex justify-between"><span>Subtotal</span><span>{money(lastSale.subtotal)}</span></div>
             {lastSale.discount > 0 && (
-              <div className="flex justify-between text-red-600">
-                <span>Discount</span>
-                <span>-${lastSale.discount.toFixed(2)}</span>
-              </div>
+              <div className="flex justify-between"><span>Discount</span><span>-{money(lastSale.discount)}</span></div>
             )}
-            <div className="flex justify-between font-bold text-lg">
-              <span>Total</span>
-              <span>${lastSale.total.toFixed(2)}</span>
-            </div>
-            <div className="flex justify-between">
-              <span>Payment ({lastSale.paymentMethod})</span>
-              <span>${lastSale.amountPaid.toFixed(2)}</span>
+            <div className="flex justify-between text-[15px] font-medium"><span>Total</span><span>{money(lastSale.total)}</span></div>
+            <div className="flex justify-between text-ink-2">
+              <span className="capitalize">Paid ({lastSale.paymentMethod})</span>
+              <span>{money(lastSale.amountPaid)}</span>
             </div>
             {lastSale.changeDue > 0 && (
-              <div className="flex justify-between font-medium">
-                <span>Change</span>
-                <span>${lastSale.changeDue.toFixed(2)}</span>
-              </div>
+              <div className="flex justify-between text-ink-2"><span>Change</span><span>{money(lastSale.changeDue)}</span></div>
             )}
           </div>
 
-          <div className="flex gap-3 pt-4">
-            <button
-              onClick={() => window.print()}
-              className="flex-1 px-4 py-2 bg-gray-100 text-gray-700 rounded-lg hover:bg-gray-200 text-sm"
-            >
-              🖨️ Print
-            </button>
-            <button
-              onClick={() => { setShowReceipt(false); setLastSale(null); }}
-              className="flex-1 px-4 py-2 bg-blue-600 text-white rounded-lg hover:bg-blue-700 text-sm"
-            >
-              New Sale
-            </button>
-          </div>
+          <p className="mt-6 text-center text-ink-3">Thank you</p>
+        </div>
+
+        <div className="flex w-full max-w-sm gap-3">
+          <button onClick={() => window.print()} className="btn-secondary flex-1">
+            <Icon name="printer" className="text-ink-3" />
+            Print
+          </button>
+          <button onClick={() => { setShowReceipt(false); setLastSale(null); }} className="btn-primary flex-1">
+            New Sale
+          </button>
         </div>
       </div>
     );
   }
 
-  return (
-    <div className="p-6">
-      <h2 className="text-2xl font-bold text-gray-900 mb-4">Point of Sale</h2>
+  const itemCount = cart.reduce((s, i) => s + i.quantity, 0);
 
-      <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
-        {/* Product Grid */}
-        <div className="lg:col-span-2 space-y-4">
+  return (
+    <div className="space-y-6">
+      <h2 className="text-3xl font-medium tracking-tight text-ink">Point of sale</h2>
+
+      <div className="grid grid-cols-1 gap-6 lg:grid-cols-[1fr_360px]">
+        <div className="space-y-4">
           <SearchBar value={search} onChange={setSearch} placeholder="Search products..." />
 
-          <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 gap-3">
+          <div className="grid grid-cols-2 gap-3 sm:grid-cols-3 xl:grid-cols-4">
             {filteredProducts.map(product => {
               const inCart = cart.find(i => i.product.id === product.id);
               return (
                 <button
                   key={product.id}
                   onClick={() => addToCart(product)}
-                  className={`p-3 rounded-lg border-2 text-left transition-all hover:shadow-md ${
-                    inCart
-                      ? 'border-blue-500 bg-blue-50'
-                      : 'border-gray-200 bg-white hover:border-gray-300'
+                  className={`relative flex h-28 flex-col justify-between rounded-xl border p-4 text-left transition-colors duration-150 ease-out ${
+                    inCart ? 'border-crust bg-crust-soft' : 'border-line bg-card hover:bg-raised'
                   }`}
                 >
-                  <p className="text-sm font-medium text-gray-900 truncate">{product.name}</p>
-                  <p className="text-lg font-bold text-blue-600">${product.price.toFixed(2)}</p>
-                  <p className="text-xs text-gray-500">{product.stock} in stock</p>
+                  <span className="pr-8 text-sm font-medium text-ink">{product.name}</span>
+                  <span>
+                    <span className="num block text-base text-ink">{money(product.price)}</span>
+                    <span className="num block text-xs text-ink-3">{product.stock} in stock</span>
+                  </span>
                   {inCart && (
-                    <span className="inline-block mt-1 text-xs bg-blue-500 text-white px-2 py-0.5 rounded-full">
-                      ×{inCart.quantity}
+                    <span className="num absolute top-3 right-3 grid h-6 min-w-6 place-items-center rounded-md bg-crust px-1.5 text-xs text-white">
+                      {inCart.quantity}
                     </span>
                   )}
                 </button>
@@ -161,51 +156,46 @@ export function PointOfSale() {
           </div>
         </div>
 
-        {/* Cart */}
-        <div className="bg-white rounded-lg shadow p-4 space-y-4 h-fit sticky top-4">
+        <div className="card h-fit space-y-5 p-5 lg:sticky lg:top-20">
           <div className="flex items-center justify-between">
-            <h3 className="text-lg font-semibold">Cart ({cart.reduce((s, i) => s + i.quantity, 0)} items)</h3>
-            <button
-              onClick={clearCart}
-              className="text-sm text-red-600 hover:text-red-800"
-              disabled={cart.length === 0}
-            >
+            <h3 className="text-base font-medium text-ink">Cart ({itemCount} items)</h3>
+            <button onClick={clearCart} className="btn-ghost" disabled={cart.length === 0}>
               Clear
             </button>
           </div>
 
           {cart.length === 0 ? (
-            <p className="text-gray-500 text-sm text-center py-8">Click products to add to cart</p>
+            <p className="py-8 text-center text-sm text-ink-3">Click products to add to cart</p>
           ) : (
-            <div className="space-y-3 max-h-60 overflow-y-auto">
+            <div className="max-h-72 space-y-3 overflow-y-auto">
               {cart.map(item => (
-                <div key={item.product.id} className="flex items-center justify-between gap-2">
-                  <div className="flex-1 min-w-0">
-                    <p className="text-sm font-medium truncate">{item.product.name}</p>
-                    <p className="text-xs text-gray-500">${item.product.price.toFixed(2)} each</p>
+                <div key={item.product.id} className="flex items-center gap-3">
+                  <div className="min-w-0 flex-1">
+                    <p className="truncate text-sm text-ink">{item.product.name}</p>
+                    <p className="num text-xs text-ink-3">{money(item.product.price)} each</p>
                   </div>
-                  <div className="flex items-center gap-1">
+                  <div className="flex items-center rounded-lg border border-line-strong">
                     <button
                       onClick={() => handleQuantityChange(item.product.id, -1)}
-                      className="w-7 h-7 flex items-center justify-center rounded bg-gray-100 hover:bg-gray-200 text-sm"
+                      className="grid size-7 place-items-center text-ink-2 transition-colors duration-150 hover:text-ink"
                       aria-label={`Decrease quantity of ${item.product.name}`}
                     >
-                      −
+                      <Icon name="minus" size={14} />
                     </button>
-                    <span className="w-8 text-center text-sm font-medium">{item.quantity}</span>
+                    <span className="num w-6 text-center text-sm text-ink">{item.quantity}</span>
                     <button
                       onClick={() => handleQuantityChange(item.product.id, 1)}
-                      className="w-7 h-7 flex items-center justify-center rounded bg-gray-100 hover:bg-gray-200 text-sm"
+                      className="grid size-7 place-items-center text-ink-2 transition-colors duration-150 hover:text-ink"
                       aria-label={`Increase quantity of ${item.product.name}`}
                     >
-                      +
+                      <Icon name="plus" size={14} />
                     </button>
                   </div>
-                  <div className="text-right">
-                    <p className="text-sm font-medium">${(item.product.price * item.quantity).toFixed(2)}</p>
+                  <div className="w-16 text-right">
+                    <p className="num text-sm text-ink">{money(item.product.price * item.quantity)}</p>
                     <button
                       onClick={() => removeFromCart(item.product.id)}
-                      className="text-xs text-red-600 hover:text-red-800"
+                      className="text-xs text-ink-3 transition-colors duration-150 hover:text-bad"
                     >
                       Remove
                     </button>
@@ -215,41 +205,35 @@ export function PointOfSale() {
             </div>
           )}
 
-          <hr />
+          <div className="tape" />
 
-          <div className="space-y-2">
-            <div className="flex justify-between text-sm">
-              <span>Subtotal</span>
-              <span>${subtotal.toFixed(2)}</span>
-            </div>
-            <div>
-              <label className="text-sm text-gray-600">Discount ($)</label>
+          <div className="space-y-3">
+            <Row label="Subtotal" value={money(subtotal)} />
+            <label className="flex items-center justify-between gap-4 text-sm text-ink-2">
+              Discount ($)
               <input
                 type="number"
                 min="0"
                 step="0.01"
                 value={discount}
                 onChange={e => setDiscount(e.target.value)}
-                className="w-full border border-gray-300 rounded px-2 py-1 text-sm mt-1"
+                className="field num w-28 text-right"
               />
-            </div>
-            <div className="flex justify-between font-bold text-lg">
-              <span>Total</span>
-              <span>${total.toFixed(2)}</span>
-            </div>
+            </label>
+            <Row label="Total" value={money(total)} strong />
           </div>
 
           <div className="space-y-2">
-            <label className="text-sm text-gray-600">Payment Method</label>
-            <div className="flex gap-2">
+            <p className="text-sm text-ink-2">Payment method</p>
+            <div className="grid grid-cols-3 gap-1 rounded-lg bg-raised p-1">
               {(['cash', 'card', 'other'] as PaymentMethod[]).map(method => (
                 <button
                   key={method}
                   onClick={() => setPaymentMethod(method)}
-                  className={`flex-1 py-2 text-sm rounded-lg border ${
+                  className={`h-8 rounded-md text-sm transition-colors duration-150 ${
                     paymentMethod === method
-                      ? 'bg-blue-600 text-white border-blue-600'
-                      : 'bg-white text-gray-700 border-gray-300 hover:bg-gray-50'
+                      ? 'bg-card font-medium text-ink shadow-[0_1px_2px_rgba(0,0,0,0.06)]'
+                      : 'text-ink-2 hover:text-ink'
                   }`}
                 >
                   {method.charAt(0).toUpperCase() + method.slice(1)}
@@ -259,29 +243,23 @@ export function PointOfSale() {
           </div>
 
           {paymentMethod === 'cash' && (
-            <div>
-              <label className="text-sm text-gray-600">Amount Paid ($)</label>
+            <label className="block space-y-2 text-sm text-ink-2">
+              Amount paid ($)
               <input
                 type="number"
                 min="0"
                 step="0.01"
                 value={amountPaid}
                 onChange={e => setAmountPaid(e.target.value)}
-                className="w-full border border-gray-300 rounded px-2 py-1 text-sm mt-1"
+                className="field num"
                 placeholder="0.00"
               />
-              {change > 0 && (
-                <p className="text-sm text-green-600 mt-1">Change: ${change.toFixed(2)}</p>
-              )}
-            </div>
+              {change > 0 && <span className="num block text-sm text-ink">Change {money(change)}</span>}
+            </label>
           )}
 
-          <button
-            onClick={handleCheckout}
-            disabled={cart.length === 0}
-            className="w-full py-3 bg-green-600 text-white rounded-lg hover:bg-green-700 font-medium disabled:bg-gray-300 disabled:cursor-not-allowed"
-          >
-            Complete Sale — ${total.toFixed(2)}
+          <button onClick={handleCheckout} disabled={cart.length === 0} className="btn-primary h-11 w-full">
+            Complete sale · <span className="num">{money(total)}</span>
           </button>
         </div>
       </div>

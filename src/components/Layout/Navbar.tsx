@@ -1,30 +1,26 @@
 import { useApp } from '../../context/AppContext';
+import { Icon } from '../common/Icon';
 
 export function Navbar() {
   const { state } = useApp();
   const { currentUser } = state;
-
-  const roleColors: Record<string, string> = {
-    admin: 'bg-red-100 text-red-800',
-    manager: 'bg-blue-100 text-blue-800',
-    cashier: 'bg-green-100 text-green-800',
-    baker: 'bg-yellow-100 text-yellow-800',
-  };
+  const role = currentUser.role.charAt(0).toUpperCase() + currentUser.role.slice(1);
 
   return (
-    <nav className="bg-white border-b border-gray-200 px-4 py-3 flex items-center justify-between">
+    <header className="sticky top-0 z-30 flex h-14 items-center justify-between border-b border-line bg-card px-6">
+      <div className="flex items-center gap-2 text-crust">
+        <Icon name="loaf" size={20} />
+        <h1 className="text-base font-semibold text-ink">Sweet Crumb Bakery</h1>
+      </div>
       <div className="flex items-center gap-3">
-        <span className="text-2xl">🍞</span>
-        <h1 className="text-xl font-bold text-gray-900">Sweet Crumb Bakery</h1>
-      </div>
-      <div className="flex items-center gap-4">
-        <div className="text-right">
-          <p className="text-sm font-medium text-gray-900">{currentUser.name}</p>
-          <span className={`inline-block text-xs px-2 py-0.5 rounded-full font-medium ${roleColors[currentUser.role]}`}>
-            {currentUser.role.charAt(0).toUpperCase() + currentUser.role.slice(1)}
-          </span>
+        <div className="text-right leading-tight">
+          <p className="text-sm font-medium text-ink">{currentUser.name}</p>
+          <p className="text-xs text-ink-3">{role}</p>
         </div>
+        <span className="grid size-8 place-items-center rounded-full bg-raised text-xs font-medium text-ink-2">
+          {currentUser.name.split(' ').map(n => n[0]).join('').slice(0, 2)}
+        </span>
       </div>
-    </nav>
+    </header>
   );
 }

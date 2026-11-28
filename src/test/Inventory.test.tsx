@@ -22,7 +22,7 @@ describe('Inventory', () => {
     expect(screen.getByText(/2 products are at or below low stock threshold/)).toBeInTheDocument();
   });
 
-  it('highlights low stock items with red background', () => {
+  it('marks low stock items', () => {
     renderWithProvider(<Inventory />);
     // Orange Juice has stock 3, threshold 20 — should be low stock
     const rows = screen.getAllByRole('row');
@@ -30,7 +30,7 @@ describe('Inventory', () => {
       row.textContent?.includes('Orange Juice')
     );
     expect(orangeJuiceRow).toBeDefined();
-    expect(orangeJuiceRow!.className).toContain('bg-red-50');
+    expect(orangeJuiceRow).toHaveAttribute('data-low-stock', 'true');
   });
 
   // BUG TEST: "Low stock only" filter is inverted.

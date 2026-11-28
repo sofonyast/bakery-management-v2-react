@@ -1,6 +1,7 @@
 import { useState, useMemo } from 'react';
 import { useApp } from '../../context/AppContext';
 import { SearchBar } from '../common/SearchBar';
+import { Icon } from '../common/Icon';
 import type { ProductCategory } from '../../types';
 
 export function Inventory() {
@@ -17,7 +18,6 @@ export function Inventory() {
           p.name.toLowerCase().includes(search.toLowerCase()) ||
           p.sku.toLowerCase().includes(search.toLowerCase());
         const matchesCategory = categoryFilter === 'All' || p.category === categoryFilter;
-        // BUG: Low stock comparison inverted — shows items with stock ABOVE threshold
         const matchesLow = !showLowOnly || p.stock <= p.lowStockThreshold;
         return matchesSearch && matchesCategory && matchesLow;
       })
@@ -37,87 +37,91 @@ export function Inventory() {
   const categories: ProductCategory[] = ['Bread', 'Pastry', 'Cake', 'Drink', 'Other'];
 
   return (
-    <div className="p-6 space-y-4">
-      <h2 className="text-2xl font-bold text-gray-900">Inventory Management</h2>
+    <div className="space-y-6">
+      <h2 className="text-3xl font-medium tracking-tight text-ink">Inventory</h2>
 
       {lowStockCount > 0 && (
-        <div className="bg-red-50 border border-red-200 rounded-lg p-3">
-          <p className="text-sm text-red-800 font-medium">
-            ⚠️ {lowStockCount} product{lowStockCount !== 1 ? 's are' : ' is'} at or below low stock threshold
-          </p>
-        </div>
+        <p className="flex items-center gap-2 text-sm text-ink">
+          <Icon name="alert" className="text-warn" />
+          {lowStockCount} product{lowStockCount !== 1 ? 's are' : ' is'} at or below low stock threshold
+        </p>
       )}
 
-      {/* Filters */}
-      <div className="flex flex-wrap items-center gap-4">
-        <div className="flex-1 min-w-[200px] max-w-md">
+      <div className="flex flex-wrap items-center gap-3">
+        <div className="w-full max-w-sm">
           <SearchBar value={search} onChange={setSearch} placeholder="Search products..." />
         </div>
         <select
           value={categoryFilter}
           onChange={e => setCategoryFilter(e.target.value as typeof categoryFilter)}
-          className="border border-gray-300 rounded-lg px-3 py-2 text-sm"
+          className="field w-44"
         >
           <option value="All">All Categories</option>
           {categories.map(cat => (
             <option key={cat} value={cat}>{cat}</option>
           ))}
         </select>
-        <label className="flex items-center gap-2 text-sm">
+        <label className="flex items-center gap-2 text-sm text-ink-2">
           <input
             type="checkbox"
             checked={showLowOnly}
             onChange={e => setShowLowOnly(e.target.checked)}
-            className="rounded border-gray-300"
+            className="size-4 accent-crust"
           />
           Low stock only
         </label>
       </div>
 
-      {/* Products Table */}
-      <div className="bg-white rounded-lg shadow overflow-hidden">
-        <table className="min-w-full divide-y divide-gray-200">
-          <thead className="bg-gray-50">
+      <div className="card overflow-x-auto">
+        <table className="min-w-full">
+          <thead className="border-b border-line bg-raised/60">
             <tr>
-              <th className="px-4 py-3 text-left text-xs font-medium text-gray-500 uppercase">Product</th>
-              <th className="px-4 py-3 text-left text-xs font-medium text-gray-500 uppercase">Category</th>
-              <th className="px-4 py-3 text-left text-xs font-medium text-gray-500 uppercase">Stock</th>
-              <th className="px-4 py-3 text-left text-xs font-medium text-gray-500 uppercase">Threshold</th>
-              <th className="px-4 py-3 text-left text-xs font-medium text-gray-500 uppercase">Status</th>
-              <th className="px-4 py-3 text-left text-xs font-medium text-gray-500 uppercase">Restock</th>
+              <th className="th">Product</th>
+              <th className="th">Category</th>
+              <th className="th">Stock level</th>
+              <th className="th text-right">Threshold</th>
+              <th className="th">Status</th>
+              <th className="th">Restock</th>
             </tr>
           </thead>
-          <tbody className="divide-y divide-gray-200">
+          <tbody className="divide-y divide-line">
             {products.map(product => {
               const isLowStock = product.stock <= product.lowStockThreshold;
+              // Bar shows stock against twice the threshold, so the threshold sits at the middle.
+              const fill = Math.min(product.stock / Math.max(product.lowStockThreshold * 2, 1), 1);
               return (
                 <tr
                   key={product.id}
-                  className={isLowStock ? 'bg-red-50' : 'hover:bg-gray-50'}
+                  data-low-stock={isLowStock || undefined}
+                  className="transition-colors duration-150 hover:bg-raised/60"
                 >
                   <td className="px-4 py-3">
-                    <p className="text-sm font-medium text-gray-900">{product.name}</p>
-                    <p className="text-xs text-gray-500 font-mono">{product.sku}</p>
+                    <p className="text-sm text-ink">{product.name}</p>
+                    <p className="code text-xs text-ink-3">{product.sku}</p>
                   </td>
-                  <td className="px-4 py-3 text-sm text-gray-600">{product.category}</td>
-                  <td className="px-4 py-3">
-                    <span className={`text-sm font-bold ${isLowStock ? 'text-red-600' : 'text-gray-900'}`}>
-                      {product.stock}
+                  <td className="td text-ink-2">{product.category}</td>
+                  <td className="td">
+                    <div className="flex items-center gap-3">
+                      <span className={`num w-10 text-right ${isLowStock ? 'font-medium text-bad' : 'text-ink'}`}>
+                        {product.stock}
+                      </span>
+                      <span className="relative h-1.5 w-28 overflow-hidden rounded-full bg-raised" aria-hidden="true">
+                        <span
+                          className={`absolute inset-y-0 left-0 rounded-full ${isLowStock ? 'bg-bad' : 'bg-ink/30'}`}
+                          style={{ width: `${fill * 100}%` }}
+                        />
+                        <span className="absolute inset-y-0 left-1/2 w-px bg-card" />
+                      </span>
+                    </div>
+                  </td>
+                  <td className="td num text-right text-ink-3">{product.lowStockThreshold}</td>
+                  <td className="td">
+                    <span className="inline-flex items-center gap-1.5 text-xs text-ink-2">
+                      <span className={`size-1.5 rounded-full ${isLowStock ? 'bg-bad' : 'bg-good'}`} aria-hidden="true" />
+                      {isLowStock ? 'Low stock' : 'OK'}
                     </span>
                   </td>
-                  <td className="px-4 py-3 text-sm text-gray-500">{product.lowStockThreshold}</td>
-                  <td className="px-4 py-3">
-                    {isLowStock ? (
-                      <span className="inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-medium bg-red-100 text-red-800">
-                        Low Stock
-                      </span>
-                    ) : (
-                      <span className="inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-medium bg-green-100 text-green-800">
-                        OK
-                      </span>
-                    )}
-                  </td>
-                  <td className="px-4 py-3">
+                  <td className="td">
                     <div className="flex items-center gap-2">
                       <input
                         type="number"
@@ -125,13 +129,13 @@ export function Inventory() {
                         value={restockQuantities[product.id] || ''}
                         onChange={e => setRestockQuantities(prev => ({ ...prev, [product.id]: e.target.value }))}
                         placeholder="Qty"
-                        className="w-20 border border-gray-300 rounded px-2 py-1 text-sm"
+                        className="field num h-8 w-20"
                         aria-label={`Restock quantity for ${product.name}`}
                       />
                       <button
                         onClick={() => handleRestock(product.id)}
                         disabled={!restockQuantities[product.id] || parseInt(restockQuantities[product.id]) <= 0}
-                        className="px-3 py-1 bg-green-600 text-white rounded text-sm hover:bg-green-700 disabled:bg-gray-300 disabled:cursor-not-allowed"
+                        className="btn-secondary h-8 px-3"
                       >
                         Restock
                       </button>
@@ -144,33 +148,34 @@ export function Inventory() {
         </table>
       </div>
 
-      {/* Restock History */}
-      <div className="bg-white rounded-lg shadow p-4">
-        <h3 className="text-lg font-semibold text-gray-900 mb-3">Restock History</h3>
+      <div className="card overflow-hidden">
+        <h3 className="px-5 pt-5 pb-3 text-base font-medium text-ink">Restock history</h3>
         {state.restockHistory.length === 0 ? (
-          <p className="text-sm text-gray-500">No restock history yet.</p>
+          <p className="px-5 pb-5 text-sm text-ink-3">No restock history yet.</p>
         ) : (
           <div className="overflow-x-auto">
-            <table className="min-w-full divide-y divide-gray-200 text-sm">
-              <thead>
+            <table className="min-w-full">
+              <thead className="border-y border-line bg-raised/60">
                 <tr>
-                  <th className="px-3 py-2 text-left text-xs font-medium text-gray-500 uppercase">Date</th>
-                  <th className="px-3 py-2 text-left text-xs font-medium text-gray-500 uppercase">Product</th>
-                  <th className="px-3 py-2 text-left text-xs font-medium text-gray-500 uppercase">Added</th>
-                  <th className="px-3 py-2 text-left text-xs font-medium text-gray-500 uppercase">Previous</th>
-                  <th className="px-3 py-2 text-left text-xs font-medium text-gray-500 uppercase">New Stock</th>
-                  <th className="px-3 py-2 text-left text-xs font-medium text-gray-500 uppercase">By</th>
+                  <th className="th">Date</th>
+                  <th className="th">Product</th>
+                  <th className="th text-right">Added</th>
+                  <th className="th text-right">Previous</th>
+                  <th className="th text-right">New stock</th>
+                  <th className="th">By</th>
                 </tr>
               </thead>
-              <tbody className="divide-y divide-gray-200">
+              <tbody className="divide-y divide-line">
                 {state.restockHistory.map(entry => (
                   <tr key={entry.id}>
-                    <td className="px-3 py-2 text-gray-600">{new Date(entry.date).toLocaleDateString()}</td>
-                    <td className="px-3 py-2 font-medium">{entry.productName}</td>
-                    <td className="px-3 py-2 text-green-600 font-medium">+{entry.quantityAdded}</td>
-                    <td className="px-3 py-2 text-gray-500">{entry.previousStock}</td>
-                    <td className="px-3 py-2 font-medium">{entry.newStock}</td>
-                    <td className="px-3 py-2 text-gray-500">{entry.userName}</td>
+                    <td className="td num text-ink-3">
+                      {new Date(entry.date).toLocaleDateString('en-US', { month: 'short', day: 'numeric' })}
+                    </td>
+                    <td className="td text-ink">{entry.productName}</td>
+                    <td className="td num text-right text-good">+{entry.quantityAdded}</td>
+                    <td className="td num text-right text-ink-3">{entry.previousStock}</td>
+                    <td className="td num text-right text-ink">{entry.newStock}</td>
+                    <td className="td text-ink-2">{entry.userName}</td>
                   </tr>
                 ))}
               </tbody>

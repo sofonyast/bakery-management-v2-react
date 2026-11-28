@@ -1,5 +1,9 @@
 import { useMemo } from 'react';
 import { useApp } from '../../context/AppContext';
+import { Icon } from '../common/Icon';
+import { StatusBadge } from '../common/StatusBadge';
+
+const money = (n: number) => `$${n.toFixed(2)}`;
 
 export function Dashboard() {
   const { state } = useApp();
@@ -28,8 +32,6 @@ export function Dashboard() {
     [productionTasks]
   );
 
-  // BUG: Low stock comparison uses >= instead of <=
-  // Items AT or BELOW threshold should be highlighted, but this shows items ABOVE threshold
   const lowStockItems = useMemo(() =>
     products.filter(p => p.stock <= p.lowStockThreshold && p.isActive),
     [products]
@@ -77,92 +79,109 @@ export function Dashboard() {
   }, [sales]);
 
   const maxChartAmount = Math.max(...chartData.map(d => d.amount), 1);
+  const weekTotal = chartData.reduce((sum, d) => sum + d.amount, 0);
+
+  const stats = [
+    { label: "Today's Sales", value: String(todaySales.length), note: 'Receipts since midnight' },
+    { label: "Today's Revenue", value: money(todayRevenue), note: 'After discounts' },
+    { label: 'Total Revenue', value: money(totalRevenue), note: `${sales.length} sales on record` },
+    { label: 'Pending Tasks', value: String(pendingTasks.length), note: 'Not marked ready' },
+  ];
 
   return (
-    <div className="p-6 space-y-6">
-      <h2 className="text-2xl font-bold text-gray-900">Dashboard</h2>
-
-      {/* Stats Cards */}
-      <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-4">
-        <div className="bg-white rounded-lg shadow p-4">
-          <p className="text-sm text-gray-500">Today's Sales</p>
-          <p className="text-2xl font-bold text-gray-900">{todaySales.length}</p>
-        </div>
-        <div className="bg-white rounded-lg shadow p-4">
-          <p className="text-sm text-gray-500">Today's Revenue</p>
-          <p className="text-2xl font-bold text-green-600">${todayRevenue.toFixed(2)}</p>
-        </div>
-        <div className="bg-white rounded-lg shadow p-4">
-          <p className="text-sm text-gray-500">Total Revenue</p>
-          <p className="text-2xl font-bold text-blue-600">${totalRevenue.toFixed(2)}</p>
-        </div>
-        <div className="bg-white rounded-lg shadow p-4">
-          <p className="text-sm text-gray-500">Pending Tasks</p>
-          <p className="text-2xl font-bold text-orange-600">{pendingTasks.length}</p>
-        </div>
+    <div className="space-y-6">
+      <div className="flex items-baseline justify-between gap-4">
+        <h2 className="text-3xl font-medium tracking-tight text-ink">Dashboard</h2>
+        <p className="text-sm text-ink-3">
+          {new Date().toLocaleDateString('en-US', { weekday: 'long', month: 'long', day: 'numeric' })}
+        </p>
       </div>
 
-      {/* Low Stock Alert */}
+      <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-4">
+        {stats.map(stat => (
+          <div key={stat.label} className="card p-5">
+            <p className="text-sm text-ink-2">{stat.label}</p>
+            <p className="num mt-2 text-[28px] leading-none font-medium text-ink">{stat.value}</p>
+            <p className="mt-2 text-xs text-ink-3">{stat.note}</p>
+          </div>
+        ))}
+      </div>
+
       {lowStockItems.length > 0 && (
-        <div className="bg-red-50 border border-red-200 rounded-lg p-4">
-          <div className="flex items-center gap-2">
-            <span className="text-red-600">⚠️</span>
-            <p className="text-sm font-medium text-red-800">
-              Low Stock Alert — {lowStockItems.length} item{lowStockItems.length !== 1 ? 's' : ''} need restocking
-            </p>
-          </div>
-          <div className="mt-2 flex flex-wrap gap-2">
+        <div className="card flex flex-wrap items-center gap-x-6 gap-y-2 px-5 py-4">
+          <p className="flex items-center gap-2 text-sm font-medium text-ink">
+            <Icon name="alert" className="text-warn" />
+            {lowStockItems.length} item{lowStockItems.length !== 1 ? 's' : ''} need restocking
+          </p>
+          <ul className="flex flex-wrap gap-x-6 gap-y-1">
             {lowStockItems.map(item => (
-              <span key={item.id} className="inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-medium bg-red-100 text-red-800">
-                {item.name} ({item.stock}/{item.lowStockThreshold})
-              </span>
+              <li key={item.id} className="text-sm text-ink-2">
+                {item.name} <span className="num text-ink-3">({item.stock}/{item.lowStockThreshold})</span>
+              </li>
             ))}
-          </div>
+          </ul>
         </div>
       )}
 
-      {/* Sales Chart */}
-      <div className="bg-white rounded-lg shadow p-4">
-        <h3 className="text-lg font-semibold text-gray-900 mb-4">Last 7 Days Revenue</h3>
-        <div className="flex items-end gap-2 h-40">
-          {chartData.map((day, i) => (
-            <div key={i} className="flex-1 flex flex-col items-center gap-1">
-              <span className="text-xs text-gray-500">${day.amount.toFixed(0)}</span>
-              <div
-                className="w-full bg-blue-500 rounded-t"
-                style={{ height: `${(day.amount / maxChartAmount) * 100}%`, minHeight: day.amount > 0 ? '4px' : '0' }}
-              />
-              <span className="text-xs text-gray-600">{day.label}</span>
-            </div>
-          ))}
+      <div className="card p-6">
+        <div className="flex items-baseline justify-between gap-4">
+          <h3 className="text-base font-medium text-ink">Last 7 Days Revenue</h3>
+          <p className="text-sm text-ink-3">
+            <span className="num text-ink">{money(weekTotal)}</span> this week
+          </p>
+        </div>
+        <div className="relative mt-6 h-64">
+          <div className="pointer-events-none absolute inset-x-0 top-6 bottom-6 flex flex-col justify-between" aria-hidden="true">
+            {[0, 1, 2, 3].map(i => <div key={i} className="border-t border-line" />)}
+          </div>
+          <div className="relative flex h-full items-end gap-3">
+            {chartData.map((day, i) => {
+              const isToday = i === chartData.length - 1;
+              return (
+                <div key={i} className="flex h-full flex-1 flex-col items-center justify-end gap-2">
+                  <span className={`num text-xs ${isToday ? 'text-crust' : 'text-ink-3'}`}>${day.amount.toFixed(0)}</span>
+                  <div
+                    className={`w-full max-w-14 rounded-t-md ${isToday ? 'bg-crust' : 'bg-ink/10'}`}
+                    style={{ height: `calc((100% - 56px) * ${day.amount / maxChartAmount})`, minHeight: day.amount > 0 ? '4px' : '1px' }}
+                  />
+                  <span className={`text-xs ${isToday ? 'font-medium text-ink' : 'text-ink-3'}`}>
+                    {isToday ? 'Today' : day.label}
+                  </span>
+                </div>
+              );
+            })}
+          </div>
         </div>
       </div>
 
-      {/* Role-specific sections */}
       {isCashier && (
-        <div className="bg-white rounded-lg shadow p-4">
-          <h3 className="text-lg font-semibold text-gray-900 mb-2">Your Sales Today</h3>
-          <p className="text-3xl font-bold text-green-600">
-            {cashierSales.length} sale{cashierSales.length !== 1 ? 's' : ''} — ${cashierSales.reduce((s, sale) => s + sale.total, 0).toFixed(2)}
+        <div className="card p-5">
+          <h3 className="text-base font-medium text-ink">Your sales today</h3>
+          <p className="num mt-2 text-[28px] leading-none font-medium text-ink">
+            {money(cashierSales.reduce((s, sale) => s + sale.total, 0))}
+          </p>
+          <p className="mt-2 text-xs text-ink-3">
+            {cashierSales.length} sale{cashierSales.length !== 1 ? 's' : ''}
           </p>
         </div>
       )}
 
       {isBaker && (
-        <div className="bg-white rounded-lg shadow p-4">
-          <h3 className="text-lg font-semibold text-gray-900 mb-2">Your Production Tasks</h3>
+        <div className="card p-5">
+          <h3 className="text-base font-medium text-ink">Your production tasks</h3>
           {bakerTasks.length === 0 ? (
-            <p className="text-gray-500">No pending tasks assigned to you.</p>
+            <p className="mt-2 text-sm text-ink-2">No pending tasks assigned to you.</p>
           ) : (
-            <ul className="space-y-2">
+            <ul className="mt-3 divide-y divide-line">
               {bakerTasks.map(task => (
-                <li key={task.id} className="flex items-center justify-between p-2 bg-gray-50 rounded">
-                  <span>{task.productName} × {task.quantity}</span>
-                  <span className={`text-xs px-2 py-1 rounded-full ${
-                    task.status === 'pending' ? 'bg-yellow-100 text-yellow-800' : 'bg-blue-100 text-blue-800'
-                  }`}>
-                    {task.status.replace('_', ' ')}
+                <li key={task.id} className="flex h-11 items-center justify-between text-sm">
+                  <span className="text-ink">
+                    {task.productName} <span className="num text-ink-3">× {task.quantity}</span>
                   </span>
+                  <StatusBadge
+                    status={task.status === 'pending' ? 'Pending' : 'In progress'}
+                    color={task.status === 'pending' ? 'yellow' : 'blue'}
+                  />
                 </li>
               ))}
             </ul>
@@ -170,27 +189,28 @@ export function Dashboard() {
         </div>
       )}
 
-      {/* Recent Sales */}
-      <div className="bg-white rounded-lg shadow p-4">
-        <h3 className="text-lg font-semibold text-gray-900 mb-4">Recent Sales</h3>
+      <div className="card overflow-hidden">
+        <h3 className="px-5 pt-5 pb-3 text-base font-medium text-ink">Recent Sales</h3>
         <div className="overflow-x-auto">
-          <table className="min-w-full divide-y divide-gray-200">
-            <thead>
+          <table className="min-w-full">
+            <thead className="border-y border-line bg-raised/60">
               <tr>
-                <th className="px-3 py-2 text-left text-xs font-medium text-gray-500 uppercase">Receipt</th>
-                <th className="px-3 py-2 text-left text-xs font-medium text-gray-500 uppercase">Items</th>
-                <th className="px-3 py-2 text-left text-xs font-medium text-gray-500 uppercase">Total</th>
-                <th className="px-3 py-2 text-left text-xs font-medium text-gray-500 uppercase">Time</th>
+                <th className="th">Receipt</th>
+                <th className="th">Items</th>
+                <th className="th text-right">Total</th>
+                <th className="th text-right">Time</th>
               </tr>
             </thead>
-            <tbody className="divide-y divide-gray-200">
+            <tbody className="divide-y divide-line">
               {recentSales.map(sale => (
                 <tr key={sale.id}>
-                  <td className="px-3 py-2 text-sm font-medium text-gray-900">{sale.receiptNumber}</td>
-                  <td className="px-3 py-2 text-sm text-gray-600">{sale.items.length} item(s)</td>
-                  <td className="px-3 py-2 text-sm font-medium text-green-600">${sale.total.toFixed(2)}</td>
-                  <td className="px-3 py-2 text-sm text-gray-500">
-                    {new Date(sale.soldAt).toLocaleTimeString()}
+                  <td className="td code text-ink">{sale.receiptNumber}</td>
+                  <td className="td text-ink-2">
+                    {sale.items.length} item{sale.items.length !== 1 ? 's' : ''}
+                  </td>
+                  <td className="td num text-right text-ink">{money(sale.total)}</td>
+                  <td className="td num text-right text-ink-3">
+                    {new Date(sale.soldAt).toLocaleTimeString('en-US', { hour: 'numeric', minute: '2-digit' })}
                   </td>
                 </tr>
               ))}

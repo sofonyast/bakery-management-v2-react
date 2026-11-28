@@ -1,5 +1,14 @@
 import type { User, Product, Sale, ProductionTask, RestockEntry } from '../types';
 
+// Sample dates are relative to today, so the dashboard always shows a live week.
+function at(daysFromToday: number, time: string): Date {
+  const [h, m] = time.split(':').map(Number);
+  const d = new Date();
+  d.setDate(d.getDate() + daysFromToday);
+  d.setHours(h, m, 0, 0);
+  return d;
+}
+
 export const users: User[] = [
   { id: 'u1', name: 'Alice Admin', email: 'admin@bakery.com', role: 'admin' },
   { id: 'u2', name: 'Mike Manager', email: 'manager@bakery.com', role: 'manager' },
@@ -30,7 +39,7 @@ export const sales: Sale[] = [
       { productId: 'p9', productName: 'Coffee', unitPrice: 2.49, quantity: 1, lineTotal: 2.49 },
     ],
     subtotal: 14.47, discount: 0, total: 14.47, amountPaid: 15.00, changeDue: 0.53,
-    paymentMethod: 'cash', soldAt: new Date('2026-08-18T09:15:00'),
+    paymentMethod: 'cash', soldAt: at(-3, '09:15'),
   },
   {
     id: 's2', receiptNumber: 'R-0002', cashierId: 'u3',
@@ -38,7 +47,7 @@ export const sales: Sale[] = [
       { productId: 'p6', productName: 'Chocolate Cake', unitPrice: 29.99, quantity: 1, lineTotal: 29.99 },
     ],
     subtotal: 29.99, discount: 5.00, total: 24.99, amountPaid: 25.00, changeDue: 0.01,
-    paymentMethod: 'card', soldAt: new Date('2026-08-18T10:30:00'),
+    paymentMethod: 'card', soldAt: at(-1, '10:30'),
   },
   {
     id: 's3', receiptNumber: 'R-0003', cashierId: 'u3',
@@ -47,7 +56,7 @@ export const sales: Sale[] = [
       { productId: 'p5', productName: 'Blueberry Muffin', unitPrice: 2.99, quantity: 2, lineTotal: 5.98 },
     ],
     subtotal: 16.45, discount: 0, total: 16.45, amountPaid: 20.00, changeDue: 3.55,
-    paymentMethod: 'cash', soldAt: new Date('2026-08-18T11:00:00'),
+    paymentMethod: 'cash', soldAt: at(0, '07:40'),
   },
   {
     id: 's4', receiptNumber: 'R-0004', cashierId: 'u3',
@@ -56,20 +65,20 @@ export const sales: Sale[] = [
       { productId: 'p9', productName: 'Coffee', unitPrice: 2.49, quantity: 2, lineTotal: 4.98 },
     ],
     subtotal: 9.97, discount: 0, total: 9.97, amountPaid: 10.00, changeDue: 0.03,
-    paymentMethod: 'cash', soldAt: new Date('2026-08-18T14:00:00'),
+    paymentMethod: 'cash', soldAt: at(0, '08:05'),
   },
 ];
 
 export const productionTasks: ProductionTask[] = [
-  { id: 't1', productId: 'p1', productName: 'Sourdough Bread', quantity: 20, status: 'in_progress', assignedTo: 'u4', createdBy: 'u2', notes: 'Extra batch for weekend rush', dueAt: new Date('2026-08-19T06:00:00') },
-  { id: 't2', productId: 'p3', productName: 'Croissant', quantity: 40, status: 'pending', assignedTo: 'u4', createdBy: 'u2', notes: '', dueAt: new Date('2026-08-19T07:00:00') },
-  { id: 't3', productId: 'p6', productName: 'Chocolate Cake', quantity: 5, status: 'ready', assignedTo: 'u4', createdBy: 'u1', notes: 'Special order for event', dueAt: new Date('2026-08-18T12:00:00'), completedAt: new Date('2026-08-18T11:45:00') },
-  { id: 't4', productId: 'p12', productName: 'Cinnamon Roll', quantity: 30, status: 'pending', assignedTo: '', createdBy: 'u2', notes: 'Morning batch', dueAt: new Date('2026-08-19T05:00:00') },
-  { id: 't5', productId: 'p11', productName: 'Baguette', quantity: 15, status: 'in_progress', assignedTo: 'u4', createdBy: 'u2', notes: '', dueAt: new Date('2026-08-19T06:30:00') },
+  { id: 't1', productId: 'p1', productName: 'Sourdough Bread', quantity: 20, status: 'in_progress', assignedTo: 'u4', createdBy: 'u2', notes: 'Extra batch for weekend rush', dueAt: at(1, '06:00') },
+  { id: 't2', productId: 'p3', productName: 'Croissant', quantity: 40, status: 'pending', assignedTo: 'u4', createdBy: 'u2', notes: '', dueAt: at(1, '07:00') },
+  { id: 't3', productId: 'p6', productName: 'Chocolate Cake', quantity: 5, status: 'ready', assignedTo: 'u4', createdBy: 'u1', notes: 'Special order for event', dueAt: at(0, '12:00'), completedAt: at(0, '06:45') },
+  { id: 't4', productId: 'p12', productName: 'Cinnamon Roll', quantity: 30, status: 'pending', assignedTo: '', createdBy: 'u2', notes: 'Morning batch', dueAt: at(1, '05:00') },
+  { id: 't5', productId: 'p11', productName: 'Baguette', quantity: 15, status: 'in_progress', assignedTo: 'u4', createdBy: 'u2', notes: '', dueAt: at(1, '06:30') },
 ];
 
 export const restockHistory: RestockEntry[] = [
-  { id: 'r1', productId: 'p1', productName: 'Sourdough Bread', quantityAdded: 20, previousStock: 25, newStock: 45, userId: 'u2', userName: 'Mike Manager', date: new Date('2026-08-17T08:00:00') },
-  { id: 'r2', productId: 'p9', productName: 'Coffee', quantityAdded: 100, previousStock: 100, newStock: 200, userId: 'u1', userName: 'Alice Admin', date: new Date('2026-08-16T10:00:00') },
-  { id: 'r3', productId: 'p3', productName: 'Croissant', quantityAdded: 30, previousStock: 30, newStock: 60, userId: 'u2', userName: 'Mike Manager', date: new Date('2026-08-17T09:00:00') },
+  { id: 'r1', productId: 'p1', productName: 'Sourdough Bread', quantityAdded: 20, previousStock: 25, newStock: 45, userId: 'u2', userName: 'Mike Manager', date: at(-2, '08:00') },
+  { id: 'r2', productId: 'p9', productName: 'Coffee', quantityAdded: 100, previousStock: 100, newStock: 200, userId: 'u1', userName: 'Alice Admin', date: at(-3, '10:00') },
+  { id: 'r3', productId: 'p3', productName: 'Croissant', quantityAdded: 30, previousStock: 30, newStock: 60, userId: 'u2', userName: 'Mike Manager', date: at(-2, '09:00') },
 ];

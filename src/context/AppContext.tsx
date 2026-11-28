@@ -1,5 +1,6 @@
 import React, { createContext, useContext, useReducer, type ReactNode } from 'react';
 import type { AppState, CartItem, Product, Sale, ProductionTask, RestockEntry, ViewType, PaymentMethod, User } from '../types';
+import { generateSKU } from '../utils/formatting';
 import { users, products as mockProducts, sales as mockSales, productionTasks as mockTasks, restockHistory as mockRestock } from '../data/mockData';
 
 interface AppContextValue {
@@ -7,6 +8,7 @@ interface AppContextValue {
   cart: CartItem[];
   addToCart: (product: Product) => void;
   updateCartQuantity: (productId: string, quantity: number) => void;
+  changeCartQuantity: (productId: string, delta: number) => void;
   removeFromCart: (productId: string) => void;
   clearCart: () => void;
   completeSale: (paymentMethod: PaymentMethod, amountPaid: number, discount: number) => Sale;
@@ -47,12 +49,12 @@ function appReducer(state: AppState, action: Action): AppState {
     case 'SET_VIEW':
       return { ...state, currentView: action.view };
     case 'ADD_PRODUCT': {
-      const skuPrefix = action.product.category.substring(0, 3).toUpperCase();
+      
       const count = state.products.filter(p => p.category === action.product.category).length + 1;
       const newProduct = {
         ...action.product,
         id: `p${Date.now()}`,
-        sku: `${skuPrefix}-${String(count).padStart(3, '0')}`,
+        sku: generateSKU(action.product.category, count),
       };
       return { ...state, products: [...state.products, newProduct] };
     }
@@ -126,6 +128,19 @@ export function AppProvider({ children }: { children: ReactNode }) {
       }
       return [...prev, { product, quantity: 1 }];
     });
+  };
+
+  // Uses the latest cart state, so fast repeated clicks add up correctly.
+  const changeCartQuantity = (productId: string, delta: number) => {
+    setCart(prev =>
+      prev
+        .map(item =>
+          item.product.id === productId
+            ? { ...item, quantity: item.quantity + delta }
+            : item
+        )
+        .filter(item => item.quantity > 0)
+    );
   };
 
   const updateCartQuantity = (productId: string, quantity: number) => {
@@ -238,6 +253,7 @@ export function AppProvider({ children }: { children: ReactNode }) {
     cart,
     addToCart,
     updateCartQuantity,
+    changeCartQuantity,
     removeFromCart,
     clearCart,
     completeSale,
